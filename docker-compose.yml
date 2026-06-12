@@ -1,0 +1,108 @@
+version: "3.8"
+
+services:
+  nginx:
+    image: nginx:alpine
+    container_name: marketplace-proxy
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend
+    networks:
+      - marketplace-net
+
+  backend:
+    build: ./backend
+    image: marketplace-backend:1.2.0
+    container_name: marketplace-api
+    ports:
+      - "5000:5000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - MONGO_URI=mongodb://marketplace-mongo:27017/ecommerce_db?replicaSet=rs0
+      - REDIS_HOST=marketplace-redis
+      - PORT=5000
+    networks:
+      - marketplace-net
+
+  # Shard Workers (Demonstrating Horizontal Scaling)
+  worker-shard-0:
+    build: ./backend
+    image: marketplace-backend:1.2.0
+    container_name: marketplace-worker-0
+    command: ["node", "workers/eventWorker.js"]
+    depends_on:
+      - mongo
+      - redis
+    environment:
+      - MONGO_URI=mongodb://marketplace-mongo:27017/ecommerce_db?replicaSet=rs0
+      - REDIS_HOST=marketplace-redis
+      - SHARD_ID=0
+    networks:
+      - marketplace-net
+
+  worker-shard-1:
+    build: ./backend
+    image: marketplace-backend:1.2.0
+    container_name: marketplace-worker-1
+    command: ["node", "workers/eventWorker.js"]
+    depends_on:
+      - mongo
+      - redis
+    environment:
+      - MONGO_URI=mongodb://marketplace-mongo:27017/ecommerce_db?replicaSet=rs0
+      - REDIS_HOST=marketplace-redis
+      - SHARD_ID=1
+    networks:
+      - marketplace-net
+
+  publisher:
+    build: ./backend
+    image: marketplace-backend:1.2.0
+    container_name: marketplace-publisher
+    command: ["node", "workers/outboxPublisher.js"]
+    depends_on:
+      - mongo
+      - redis
+    environment:
+      - MONGO_URI=mongodb://marketplace-mongo:27017/ecommerce_db?replicaSet=rs0
+      - REDIS_HOST=marketplace-redis
+    networks:
+      - marketplace-net
+
+  mongo:
+    image: mongo:6
+    container_name: marketplace-mongo
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "27017:27017"
+    networks:
+      - marketplace-net
+
+  redis:
+    image: redis:alpine
+    container_name: marketplace-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "6379:6379"
+    networks:
+      - marketplace-net
+
+networks:
+  marketplace-net:
+    driver: bridge

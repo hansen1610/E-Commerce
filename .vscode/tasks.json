@@ -1,0 +1,44 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run then beep (Console.Beep)",
+      "type": "shell",
+      "command": "Write-Host 'Running example...'; [console]::Beep(1000,300)",
+      "presentation": { "reveal": "always", "panel": "shared" },
+      "problemMatcher": [],
+      "options": {
+        "shell": {
+          "executable": "pwsh.exe",
+          "args": ["-NoProfile", "-Command"]
+        }
+      }
+    },
+    {
+      "label": "Run then play WAV (SoundPlayer)",
+      "type": "shell",
+      "command": "Write-Host 'Running example...'; (New-Object Media.SoundPlayer 'C:\\Windows\\Media\\Windows Notify System Generic.wav').PlaySync()",
+      "presentation": { "reveal": "always", "panel": "shared" },
+      "problemMatcher": [],
+      "options": {
+        "shell": {
+          "executable": "pwsh.exe",
+          "args": ["-NoProfile", "-Command"]
+        }
+      }
+    },
+    {
+      "label": "Run then toast (BurntToast)",
+      "type": "shell",
+      "command": "Write-Host 'Running example...'; if (Get-Module -ListAvailable -Name BurntToast) { New-BurntToastNotification -Text 'Task finished','Your task completed' } else { Write-Host 'BurntToast not installed; run Install-Module BurntToast -Scope CurrentUser' }",
+      "presentation": { "reveal": "always", "panel": "shared" },
+      "problemMatcher": [],
+      "options": {
+        "shell": {
+          "executable": "pwsh.exe",
+          "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"]
+        }
+      }
+    }
+  ]
+}
